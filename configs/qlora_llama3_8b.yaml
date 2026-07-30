@@ -1,0 +1,47 @@
+dataset:
+  train_file: "data/sample_extraction_data.jsonl"
+  eval_file: "data/sample_extraction_data.jsonl"
+  template_format: "json_extraction"
+  input_column: "document_text"
+  output_column: "extracted_json"
+  max_samples: 500
+
+finetune:
+  job_name: "llama3-logistics-extraction"
+  base_model_id: "meta-llama/Meta-Llama-3-8B-Instruct"
+  output_dir: "./checkpoints"
+  r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  quantization_bits: 4
+  quant_type: "nf4"
+  double_quant: true
+  num_train_epochs: 3.0
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 4
+  learning_rate: 0.0002
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.03
+  max_seq_length: 2048
+
+serving:
+  base_model_path: "meta-llama/Meta-Llama-3-8B-Instruct"
+  adapter_dir: "./checkpoints"
+  host: "0.0.0.0"
+  port: 8000
+  gpu_memory_utilization: 0.90
+  max_model_len: 4096
+  max_num_seqs: 256
+  max_loras: 8
+  max_lora_rank: 32
+  adapter_cache_capacity_mb: 2048
+  enable_dynamic_batching: true
+  max_queue_depth: 1000

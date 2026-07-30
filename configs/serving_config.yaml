@@ -1,0 +1,12 @@
+base_model_path: "meta-llama/Meta-Llama-3-8B-Instruct"
+adapter_dir: "./checkpoints"
+host: "0.0.0.0"
+port: 8000
+gpu_memory_utilization: 0.90
+max_model_len: 4096
+max_num_seqs: 256
+max_loras: 8
+max_lora_rank: 32
+adapter_cache_capacity_mb: 2048
+enable_dynamic_batching: true
+max_queue_depth: 1000

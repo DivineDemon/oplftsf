@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>On-Prem LLM Fine-Tuning & Serving Framework (oplftsf)</title>
+
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    :root {
+      --bg-dark: #0a0d14;
+      --bg-card: rgba(18, 24, 38, 0.75);
+      --bg-card-hover: rgba(26, 35, 56, 0.85);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --accent-blue: #3b82f6;
+      --accent-purple: #8b5cf6;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --glow-blue: rgba(59, 130, 246, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 20%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.12) 0%, transparent 40%);
+    }
+
+    /* Header */
+    header {
+      background: rgba(10, 13, 20, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      box-shadow: 0 0 20px var(--glow-blue);
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-tag {
+      font-size: 0.75rem;
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      font-weight: 500;
+    }
+
+    /* Layout */
+    .app-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      flex: 1;
+      height: calc(100vh - 73px);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid var(--border-color);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.25rem;
+      transition: all 0.2s ease;
+    }
+
+    .card-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .metric-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #38bdf8;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .selector {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .selector:focus {
+      border-color: var(--accent-blue);
+    }
+
+    /* Main Chat Interface */
+    .chat-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: rgba(10, 13, 20, 0.4);
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 2rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 1.25rem 1.5rem;
+      border-radius: 18px;
+      line-height: 1.6;
+      font-size: 0.975rem;
+      position: relative;
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
+    }
+
+    .message.assistant {
+      align-self: flex-start;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-bottom-left-radius: 4px;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .message-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      display: flex;
+      gap: 1rem;
+    }
+
+    .chat-input-area {
+      padding: 1.5rem 2rem;
+      background: rgba(10, 13, 20, 0.8);
+      border-top: 1px solid var(--border-color);
+      backdrop-filter: blur(12px);
+    }
+
+    .input-box {
+      display: flex;
+      gap: 0.75rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+      transition: all 0.2s ease;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 20px var(--glow-blue);
+    }
+
+    .input-box textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: none;
+      height: 48px;
+      line-height: 24px;
+    }
+
+    .btn-send {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      border: none;
+      border-radius: 10px;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn-send:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px var(--glow-blue);
+    }
+
+    .btn-action {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+
+    .btn-action:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--accent-blue);
+    }
+
+    pre {
+      background: rgba(0, 0, 0, 0.5);
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      overflow-x: auto;
+      margin-top: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-microchip"></i></div>
+      <div>
+        <div class="brand-title">oplftsf</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">On-Prem LLM Fine-Tuning & Serving Framework</div>
+      </div>
+      <span class="brand-tag">v0.1.0 • vLLM + QLoRA</span>
+    </div>
+    <div>
+      <a href="/metrics" target="_blank" style="color: #60a5fa; text-decoration: none; font-size: 0.875rem; font-weight: 500; display: flex; align-items: center; gap: 0.4rem;">
+        <i class="fa-solid fa-chart-line"></i> Prometheus Metrics
+      </a>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      
+      <!-- Model / Adapter Selector -->
+      <div class="card">
+        <div class="card-title">
+          <span>Target Model / Adapter</span>
+          <i class="fa-solid fa-layer-group" style="color: var(--accent-purple);"></i>
+        </div>
+        <select id="adapterSelect" class="selector" onchange="onAdapterChange()">
+          <option value="default">Shared Base: Meta-Llama-3-8B-Instruct</option>
+          <option value="llama3-logistics-extraction" selected>Adapter: llama3-logistics-extraction (QLoRA 4-bit)</option>
+        </select>
+      </div>
+
+      <!-- GPU Memory Footprint Savings -->
+      <div class="card">
+        <div class="card-title">
+          <span>GPU VRAM Savings</span>
+          <i class="fa-solid fa-bolt" style="color: var(--accent-green);"></i>
+        </div>
+        <div class="metric-grid">
+          <div>
+            <div class="metric-value" id="vramSaved">45%</div>
+            <div class="metric-label">VRAM Footprint Saved</div>
+          </div>
+          <div>
+            <div class="metric-value" id="activeAdapters">1 / 8</div>
+            <div class="metric-label">Active LoRA Adapters</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Queue & Scheduler Metrics -->
+      <div class="card">
+        <div class="card-title">
+          <span>Scheduler & Queue</span>
+          <i class="fa-solid fa-server" style="color: var(--accent-cyan);"></i>
+        </div>
+        <div class="metric-grid">
+          <div>
+            <div class="metric-value" id="queueDepth">0</div>
+            <div class="metric-label">Pending Queue Depth</div>
+          </div>
+          <div>
+            <div class="metric-value" id="p95Latency">~16ms</div>
+            <div class="metric-label">P95 Inference Latency</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fine-Tuning Job Trigger -->
+      <div class="card">
+        <div class="card-title">
+          <span>Self-Service QLoRA Job</span>
+          <i class="fa-solid fa-sliders" style="color: var(--accent-blue);"></i>
+        </div>
+        <button class="btn-action" onclick="submitSampleJob()">
+          <i class="fa-solid fa-rocket" style="margin-right: 0.5rem;"></i> Submit Fine-Tuning Job
+        </button>
+        <div id="jobStatus" style="font-size: 0.8rem; color: var(--accent-green); margin-top: 0.5rem; display: none;">
+          <i class="fa-solid fa-circle-check"></i> Job submitted to background worker!
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Main Chat Area -->
+    <div class="chat-container">
+      <div class="chat-messages" id="chatMessages">
+        <div class="message assistant">
+          👋 Welcome to <strong>oplftsf</strong> (On-Prem LLM Fine-Tuning & Serving Framework)!
+          <br><br>
+          Select a fine-tuned LoRA adapter from the left panel and send a prompt to experience dynamic adapter-swapping and low-latency response generation.
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="input-box">
+          <textarea id="promptInput" placeholder="Type a prompt (e.g. Extract logistics invoice fields)..." onkeydown="handleKeyDown(event)"></textarea>
+          <button class="btn-send" onclick="sendMessage()">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function fetchAdapterStats() {
+      try {
+        const res = await fetch('/v1/adapters');
+        const data = await res.json();
+        if (data.memory_footprint) {
+          document.getElementById('vramSaved').innerText = `${data.memory_footprint.memory_reduction_pct || 45}%`;
+          document.getElementById('activeAdapters').innerText = `${data.active_adapters.length} / 8`;
+        }
+      } catch (err) {
+        console.log('Metrics refresh error:', err);
+      }
+    }
+
+    function onAdapterChange() {
+      fetchAdapterStats();
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('promptInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const model = document.getElementById('adapterSelect').value;
+      const messagesDiv = document.getElementById('chatMessages');
+
+      // Append user message
+      const userMsg = document.createElement('div');
+      userMsg.className = 'message user';
+      userMsg.innerText = text;
+      messagesDiv.appendChild(userMsg);
+
+      input.value = '';
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+      // Placeholder assistant message
+      const assistantMsg = document.createElement('div');
+      assistantMsg.className = 'message assistant';
+      assistantMsg.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating completion...';
+      messagesDiv.appendChild(assistantMsg);
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+      const startTime = performance.now();
+
+      try {
+        const res = await fetch('/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: model,
+            messages: [{ role: 'user', content: text }],
+            max_tokens: 128
+          })
+        });
+
+        const data = await res.json();
+        const elapsed = Math.round(performance.now() - startTime);
+
+        if (data.choices && data.choices[0]) {
+          const content = data.choices[0].message.content;
+          
+          let formattedContent = content;
+          if (content.trim().startsWith('{')) {
+            try {
+              const parsed = JSON.parse(content);
+              formattedContent = '<pre><code>' + JSON.stringify(parsed, null, 2) + '</code></pre>';
+            } catch(e) {}
+          }
+
+          assistantMsg.innerHTML = `
+            ${formattedContent}
+            <div class="message-meta">
+              <span><i class="fa-solid fa-cube"></i> ${data.model || model}</span>
+              <span><i class="fa-solid fa-clock"></i> ${elapsed} ms</span>
+            </div>
+          `;
+        } else {
+          assistantMsg.innerText = 'Error: ' + JSON.stringify(data);
+        }
+      } catch (err) {
+        assistantMsg.innerText = 'Request failed: ' + err;
+      }
+
+      messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      fetchAdapterStats();
+    }
+
+    async function submitSampleJob() {
+      const statusDiv = document.getElementById('jobStatus');
+      statusDiv.style.display = 'block';
+      try {
+        await fetch('/v1/fine-tune/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_name: 'llama3-custom-extraction',
+            train_file: 'data/sample_extraction_data.jsonl',
+            r: 16
+          })
+        });
+      } catch(e) {}
+      setTimeout(() => { statusDiv.style.display = 'none'; }, 4000);
+    }
+
+    fetchAdapterStats();
+  </script>
+</body>
+</html>

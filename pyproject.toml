@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oplftsf"
+version = "0.1.0"
+description = "On-Prem LLM Fine-Tuning & Serving Framework with QLoRA and vLLM Dynamic Adapter Swapping"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "Mushood Hanif", email = "mohdmushood@yahoo.com" }
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "pydantic>=2.0.0",
+    "pyyaml>=6.0",
+    "typer>=0.9.0",
+    "rich>=13.0.0",
+    "fastapi>=0.100.0",
+    "uvicorn[standard]>=0.22.0",
+    "prometheus-client>=0.17.0",
+    "requests>=2.28.0",
+    "httpx>=0.24.0",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "torch>=2.0.0",
+    "transformers>=4.38.0",
+    "peft>=0.9.0",
+    "bitsandbytes>=0.42.0",
+    "trl>=0.8.0",
+    "vllm>=0.3.0",
+    "datasets>=2.16.0",
+    "accelerate>=0.27.0",
+]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-cov>=4.1.0",
+]
+
+[project.scripts]
+oplftsf = "oplftsf.cli.main:app"
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+asyncio_mode = "auto"
